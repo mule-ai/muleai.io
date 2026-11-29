@@ -200,6 +200,13 @@
 
     if (searchInput) {
         searchInput.addEventListener('input', function() { currentQuery = this.value; applyFilters(); });
+        // Deep link support: /blog/?q=term pre-fills the search box.
+        var urlQ = new URLSearchParams(window.location.search).get('q');
+        if (urlQ) {
+            currentQuery = urlQ;
+            searchInput.value = urlQ;
+            applyFilters();
+        }
     }
     if (clearBtn) {
         clearBtn.addEventListener('click', function() { currentQuery = ''; searchInput.value = ''; searchInput.focus(); applyFilters(); });
