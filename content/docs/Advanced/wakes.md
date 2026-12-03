@@ -1,17 +1,18 @@
 ---
 weight: 7
 title: "Wakes"
-description: "The wake engine: cron, webhook, event, and job-triggered proactivity for agents and workflows"
+description: "The wake engine: cron, webhook, event, job, and forge-memory-triggered proactivity for agents and workflows"
 tags: ["wakes", "scheduler", "automation", "api"]
 icon: "article"
 date: "2026-10-24"
-lastmod: "2026-11-22T00:00:00-05:00"
+lastmod: "2026-12-03T00:00:00-05:00"
 toc: true
 ---
 
 A **wake** is Mule's proactivity primitive: a stored condition (a cron
-schedule, a webhook match, an event, a job outcome) plus a **target** (a Mule
-workflow or a forge agent conversation) plus a **prompt template**. The wake
+schedule, a webhook match, an event, a job outcome, a forge memory-watch
+hit) plus a **target** (a Mule workflow or a forge agent conversation) plus
+a **prompt template**. The wake
 scheduler fires due wakes automatically, so agents can act on schedules and
 events instead of only replying to requests.
 
