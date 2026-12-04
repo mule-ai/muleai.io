@@ -5,7 +5,7 @@ description: "Configure vector embedding storage for semantic search and context
 tags: ["settings", "memory", "rag", "embeddings"]
 icon: "article"
 date: "2026-03-28T00:00:00-05:00"
-lastmod: "2026-11-11T00:00:00-05:00"
+lastmod: "2026-12-04T00:00:00-05:00"
 toc: true
 ---
 
@@ -82,8 +82,8 @@ curl http://localhost:8140/api/v1/memory-config
 curl -X PUT http://localhost:8140/api/v1/memory-config \
   -H "Content-Type: application/json" \
   -d '{
-    "embedding_provider": "anthropic",
-    "embedding_model": "claude-embedding-v1",
+    "embedding_provider": "<provider-uuid>",
+    "embedding_model": "text-embedding-3-small",
     "embedding_dims": 1536,
     "default_ttl_seconds": 86400,
     "default_top_k": 10
@@ -111,15 +111,27 @@ Available models:
 - `text-embedding-3-large` (3072 dimensions)
 - `text-embedding-ada-002` (1536 dimensions)
 
-#### Anthropic
+#### Any OpenAI-compatible endpoint
+
+Mule always issues embedding calls through an **OpenAI-compatible client**
+(`jbutlerdevgenai.NewProvider("openai", …)` in `internal/tools/registry.go`),
+using the resolved provider's `api_base_url` as the base URL. Any service
+that exposes the OpenAI `POST /embeddings` shape therefore works — point a
+configured provider's `api_base_url` at it and reference that provider's ID:
 
 ```json
 {
-  "embedding_provider": "anthropic",
-  "embedding_model": "claude-embedding-v1",
-  "embedding_dims": 1536
+  "embedding_provider": "<provider-uuid-of-an-openai-compatible-provider>",
+  "embedding_model": "bge-m3",
+  "embedding_dims": 1024
 }
 ```
+
+> **Note:** Anthropic is **not** an embedding provider — it publishes no
+> embedding models, and the OpenAI-compatible path cannot speak its API.
+> The `gemini` and `ollama` names are matched only to locate a configured
+> provider's credentials; the call itself still goes out over the
+> OpenAI-compatible client using that provider's `api_base_url`.
 
 #### Ollama (Local)
 
@@ -176,24 +188,33 @@ Store information for later retrieval:
 
 ### Semantic Search (Retrieve)
 
-Query stored content using natural language with semantic similarity:
+Query stored content using natural language with semantic similarity. `query`
+is **required**; `top_k` and `filters` (exact metadata match) are optional:
 
 ```json
 {
   "operation": "retrieve",
   "query": "What programming language does the project use?",
-  "top_k": 5
+  "top_k": 5,
+  "filters": { "project": "mule" }
 }
 ```
 
-### Retrieve by ID
+Each result carries `id`, `content`, `metadata`, `similarity`, `created_at`
+(and `expires_at` when a TTL was set). There is no retrieve-by-`id`
+operation — the adapter fails a retrieve without a `query`. To read or
+change a known entry, address it by `id` with update or delete.
 
-Get specific stored content:
+### Update Content
+
+Replace the content (and optionally the metadata) of a stored memory:
 
 ```json
 {
-  "operation": "retrieve",
-  "id": "content-uuid"
+  "operation": "update",
+  "id": "content-uuid",
+  "content": "The project uses Go 1.26 and PostgreSQL 17",
+  "metadata": { "project": "mule", "category": "configuration" }
 }
 ```
 
