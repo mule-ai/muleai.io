@@ -297,7 +297,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <!-- Table of Contents (if post has multiple headings) - Sticky on larger screens -->
             {{ if ge (len .TableOfContents) 50 }}
             <div class="bg-gradient-to-br from-blue-900/20 to-purple-900/20 border border-blue-500/30 rounded-xl p-6 mb-8 lg:sticky lg:top-8 lg:z-10 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
-                <h3 class="text-lg font-semibold text-gray-100 mb-4 flex items-center gap-2">
+                <h2 class="text-lg font-semibold text-gray-100 mb-4 flex items-center gap-2">
                     <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path>
                     </svg>
@@ -499,7 +499,7 @@ document.addEventListener('DOMContentLoaded', function() {
             {{ with .Params.tags }}
             {{ if gt (len .) 0 }}
             <div class="my-8 p-6 bg-gradient-to-r from-blue-900/20 via-purple-900/20 to-cyan-900/20 border border-blue-500/30 rounded-xl">
-                <h4 class="text-lg font-semibold text-gray-100 mb-3 flex items-center gap-2">
+                <h2 class="text-lg font-semibold text-gray-100 mb-3 flex items-center gap-2">
                     <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
                     </svg>
@@ -551,7 +551,7 @@ document.addEventListener('DOMContentLoaded', function() {
             <footer class="border-t border-gray-700 pt-8 mt-12">
                 <!-- Social Share -->
                 <div class="mb-8">
-                    <h4 class="text-sm font-semibold text-gray-400 mb-4 uppercase tracking-wide">Share this article</h4>
+                    <h2 class="text-sm font-semibold text-gray-400 mb-4 uppercase tracking-wide">Share this article</h2>
                     <div class="flex flex-wrap gap-3">
                         <!-- Twitter/X -->
                         <a href="https://twitter.com/intent/tweet?text={{ .Title | urlize }}&url={{ .Permalink | urlize }}"
@@ -690,7 +690,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             {{ . }}
                         </span>
                         {{ end }}
-                        <h4 class="text-lg font-semibold text-gray-100 group-hover:text-blue-400 transition-colors mb-2 line-clamp-2">
+                        <h3 class="text-lg font-semibold text-gray-100 group-hover:text-blue-400 transition-colors mb-2 line-clamp-2">
                             {{ .Title }}
                         </h4>
                         <div class="flex items-center gap-2 text-xs text-gray-500 mb-3">

@@ -10,6 +10,16 @@
     </a>
 
     <div class="max-w-5xl mx-auto">
+        <!-- Header -->
+        <div class="mb-10 text-center">
+            <h1 class="text-4xl md:text-5xl font-bold mb-3 text-gray-100">Blog</h1>
+            <p class="text-lg text-gray-400 max-w-2xl mx-auto">
+                Exploring AI, Golang, AGI, and electronic music through code —
+                <span class="font-semibold text-blue-400">{{ len (where .Site.RegularPages "Section" "blog") }}</span> posts and counting.
+                <a href="/blog/index.xml" class="text-orange-400 hover:text-orange-300 ml-1">RSS</a>
+            </p>
+        </div>
+
         {{/* Featured is derived from recency: the 3 newest posts, but never older than 30 days. */}}
         {{ $featuredCutoff := now.AddDate 0 0 -30 }}
         {{ $featuredPosts := slice }}
@@ -36,16 +46,6 @@
             </div>
         </div>
         {{ end }}
-
-        <!-- Header -->
-        <div class="mb-10 text-center">
-            <h1 class="text-4xl md:text-5xl font-bold mb-3 text-gray-100">Blog</h1>
-            <p class="text-lg text-gray-400 max-w-2xl mx-auto">
-                Exploring AI, Golang, AGI, and electronic music through code —
-                <span class="font-semibold text-blue-400">{{ len (where .Site.RegularPages "Section" "blog") }}</span> posts and counting.
-                <a href="/blog/index.xml" class="text-orange-400 hover:text-orange-300 ml-1">RSS</a>
-            </p>
-        </div>
 
         <!-- Search -->
         <div class="mb-6">
