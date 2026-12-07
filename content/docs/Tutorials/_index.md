@@ -17,12 +17,12 @@ Welcome to the Mule tutorials section. These step-by-step guides will help you a
 
 | Difficulty | Tutorial | Description | Time |
 |------------|----------|-------------|------|
-| Beginner | [First Workflow](/docs/tutorials/first-workflow | Create your first agent workflow | 10 min |
-| Intermediate | [Working Directory](/docs/tutorials/working-directory | Manage isolated execution environments | 15 min |
-| Intermediate | [Batch Processing](/docs/tutorials/batch-processing | Execute workflows in parallel | 15 min |
-| Intermediate | [Async Workflows](/docs/tutorials/async-workflows | Run long-running workflows in background | 15 min |
-| Advanced | [Building WASM Modules](/docs/tutorials/building-wasm-module | Create custom WebAssembly modules | 20 min |
-| Advanced | [Git Integration](/docs/tutorials/git-integration | Automate Git operations with WASM modules | 15 min |
+| Beginner | [First Workflow](/docs/tutorials/first-workflow) | Create your first agent workflow | 10 min |
+| Intermediate | [Working Directory](/docs/tutorials/working-directory) | Manage isolated execution environments | 15 min |
+| Intermediate | [Batch Processing](/docs/tutorials/batch-processing) | Execute workflows in parallel | 15 min |
+| Intermediate | [Async Workflows](/docs/tutorials/async-workflows) | Run long-running workflows in background | 15 min |
+| Advanced | [Building WASM Modules](/docs/tutorials/building-wasm-module) | Create custom WebAssembly modules | 20 min |
+| Advanced | [Git Integration](/docs/tutorials/git-integration) | Automate Git operations with WASM modules | 15 min |
 
 ## Available Tutorials
 
@@ -74,8 +74,8 @@ Automate Git operations using WASM modules and workflows. This tutorial covers:
 Before starting these tutorials, you should:
 
 1. Have Mule installed and running (see [Getting Started](/docs/getting-started))
-2. Have at least one AI provider configured (see [AI Providers](/docs/settings/ai-providers)
-3. Understand basic workflow concepts (see [Workflows](/docs/settings/workflows)
+2. Have at least one AI provider configured (see [AI Providers](/docs/settings/ai-providers))
+3. Understand basic workflow concepts (see [Workflows](/docs/settings/workflows))
 
 ## Next Steps
 
