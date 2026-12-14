@@ -2,6 +2,10 @@
 {{/* Blog articles are declared as og:type=article (with published/modified
      times) so social crawlers and search engines treat them as articles. */}}
 {{ $isArticle := and (eq .Kind "page") (eq .Section "blog") }}
+{{/* Description fallback chain: frontmatter description -> page summary ->
+     site description. Taxonomy/list pages have no summary, which used to
+     emit an empty og:description. */}}
+{{ $desc := .Params.description | default (.Summary | plainify | truncate 200) | default .Site.Params.description }}
 <meta property="og:type" content="{{ if $isArticle }}article{{ else }}website{{ end }}">
 <meta property="og:site_name" content="Mule AI">
 {{ if $isArticle }}
@@ -16,14 +20,14 @@
 {{ end }}
 <meta property="og:image:alt" content="{{ .Title }} — Mule AI">
 <meta property="og:title" content="{{ .Title }}{{ if $isArticle }} - Mule AI Blog{{ else }} - Mule AI{{ end }}">
-<meta property="og:description" content="{{ with .Params.description }}{{ . }}{{ else }}{{ .Summary }}{{ end }}">
+<meta property="og:description" content="{{ $desc }}">
 
 <!-- Twitter Card Meta Tags -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@muleai">
 <meta name="twitter:creator" content="@muleai">
 <meta name="twitter:title" content="{{ .Title }}{{ if $isArticle }} - Mule AI Blog{{ else }} - Mule AI{{ end }}">
-<meta name="twitter:description" content="{{ with .Params.description }}{{ . }}{{ else }}{{ .Summary }}{{ end }}">
+<meta name="twitter:description" content="{{ $desc }}">
 {{ if .Params.image }}
 <meta name="twitter:image" content="{{ .Site.BaseURL }}{{ .Params.image }}">
 {{ else }}

@@ -31,7 +31,7 @@
         {{ if $featuredPosts }}
         <div class="mb-12">
             <h2 class="text-xl font-semibold text-gray-300 mb-6">Featured Posts</h2>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {{ range $featuredPosts }}
                 <a href="{{ .Permalink }}" class="block bg-gray-800/50 rounded-xl p-6 border border-yellow-500/30 hover:border-yellow-500/60 transition-colors">
                     <span class="inline-block px-2 py-0.5 text-xs font-medium bg-yellow-500/20 text-yellow-400 rounded-full mb-3">Featured</span>
