@@ -5,7 +5,7 @@ description: "How Mule runs agents on the pi runtime: the pirc subprocess bridge
 tags: ["pi", "pirc", "runtime", "rpc", "websocket", "agents"]
 icon: "article"
 date: "2026-11-03"
-lastmod: "2026-11-03T00:00:00-05:00"
+lastmod: "2026-12-15T00:00:00-05:00"
 toc: true
 ---
 
@@ -64,6 +64,7 @@ agent's provider:
 | `NoTools` / `NoExtensions` | Disable pi built-in tools / extensions | `--no-tools` / `--no-extensions` |
 | `Extensions` | Extension paths | `--extension` |
 | `WorkingDirectory` | Job working directory | process `Dir` |
+| `SessionDir` | Optional pi session directory (available on `pirc.Config`; `AgentRuntime` never sets it, since Mule always runs `--no-session`) | `--session-dir` |
 | `Timeout` | Defaults to 5 minutes | (enforced by Mule, not pi) |
 
 See [Agents](/docs/settings/agents) for how `pi_config` and skills are
