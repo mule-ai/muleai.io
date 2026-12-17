@@ -1,7 +1,7 @@
 ---
 weight: 4
 title: "Multi-Agent Workflows"
-description: "Coordinating specialized AI agents for complex tasks"
+description: "Coordinate specialized AI agents in Mule multi-agent workflows: decompose tasks, assign per-agent models and tools, and pass context between agents for complex jobs."
 tags: ["multi-agent", "orchestration", "agents", "extensions"]
 icon: "article"
 date: "2026-03-21"

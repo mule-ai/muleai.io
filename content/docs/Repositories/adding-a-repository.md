@@ -1,7 +1,7 @@
 ---
 weight: 2
 title: "GitHub Integration"
-description: "Using WASM modules for GitHub automation in Mule workflows"
+description: "Add a GitHub repository to Mule and automate it with WASM modules: register the repo, configure access tokens, and wire issue-driven workflows for automation."
 tags: ["repositories", "github", "getting-started"]
 icon: "article"
 date: "2025-02-20T21:04:16-05:00"

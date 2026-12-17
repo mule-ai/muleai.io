@@ -1,7 +1,7 @@
 ---
 weight: 25
 title: "Git Integration"
-description: "Automate Git operations using WASM modules and workflows"
+description: "Automate Git operations in Mule with WASM modules and workflows: git worktrees, branch management, pull-request automation, and batch GitHub issue processing with token handling and error handling."
 tags: ["tutorial", "git", "github", "automation"]
 icon: "article"
 date: "2026-04-04"
