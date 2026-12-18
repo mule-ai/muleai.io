@@ -9,7 +9,6 @@ lastmod: "2026-03-27T00:00:00-05:00"
 toc: true
 ---
 
-# Building a Custom WASM Module
 
 WASM modules extend Mule with custom validation and processing logic. In this tutorial, you'll build a module that validates code changes meet certain criteria before allowing a workflow to proceed.
 

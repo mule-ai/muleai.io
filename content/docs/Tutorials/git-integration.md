@@ -9,7 +9,6 @@ lastmod: "2026-11-15T00:00:00-05:00"
 toc: true
 ---
 
-# Git Integration
 
 Mule provides powerful Git automation capabilities through WASM modules. This tutorial covers how to automate Git operations like creating branches, managing worktrees, and pushing changes from your workflows.
 

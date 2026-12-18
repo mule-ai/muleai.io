@@ -7,7 +7,7 @@ description: "Building the nervous system for AI agents: Mule's monitoring and o
 draft: false
 ---
 
-# Building the Nervous System for AI Agents: Advanced Monitoring & Observability
+## Building the Nervous System for AI Agents: Advanced Monitoring & Observability
 
 As I work toward the goal of Artificial General Intelligence, I've come to realize something fundamental: **a truly intelligent system must be self-aware**. Not just in the philosophical sense, but in the practical engineering sense. How can we trust an AI agent to manage complex workflows if we can't see what it's thinking? How can we debug a system that's making decisions at scale?
 

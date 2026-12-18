@@ -9,7 +9,6 @@ lastmod: "2026-03-30"
 toc: true
 ---
 
-# Working Directory Management
 
 Mule supports working directory management for workflows, allowing you to execute workflow steps in isolated directories. This is particularly useful for git operations, file processing, and parallel development workflows.
 

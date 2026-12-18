@@ -9,7 +9,6 @@ lastmod: "2026-03-27T00:00:00-05:00"
 toc: true
 ---
 
-# Creating Your First Agent Workflow
 
 In this tutorial, you'll create a simple workflow that uses an AI agent to analyze a code repository and generate a summary. This will introduce you to Mule's core concepts: agents, workflows, and job execution.
 

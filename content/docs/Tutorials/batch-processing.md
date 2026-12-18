@@ -9,7 +9,6 @@ lastmod: "2026-04-07T00:00:00-05:00"
 toc: true
 ---
 
-# Batch Processing and Parallel Execution
 
 Mule supports parallel workflow execution through WASM modules, allowing you to launch multiple workflows simultaneously and process data batches efficiently.
 
