@@ -26,7 +26,10 @@
     <meta name="twitter:image:alt" content="Mule AI — multi-agent software builder" />
 
     <link rel="canonical" href="{{ .Permalink }}">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <!-- Purged Tailwind 2.2.19 build: only the utilities this page uses
+         (~19 KB vs ~2.9 MB for the full CDN build). Regenerate with
+         ./tools/build-home-css.sh after editing this template. -->
+    <link href="/css/tailwind-home.min.css" rel="stylesheet">
     <style>
         .gradient-text {
             background: linear-gradient(90deg, #60A5FA, #A78BFA);
