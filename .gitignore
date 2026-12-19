@@ -22,3 +22,7 @@ site-improvement-plan.md
 site-progress.md
 site-summary.md
 research*.md
+
+# Build tooling dependencies (tools/build-blog-css.sh)
+tools/node_modules/
+tools/package-lock.json

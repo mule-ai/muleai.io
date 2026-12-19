@@ -1,0 +1,9 @@
+{
+    "name": "muleai-site-tools",
+    "private": true,
+    "description": "Build tooling for purged Tailwind stylesheets (see tools/build-*.sh)",
+    "dependencies": {
+        "@tailwindcss/typography": "^0.5.10",
+        "tailwindcss": "^3.4.0"
+    }
+}
