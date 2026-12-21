@@ -23,6 +23,15 @@
     {{- if or (eq .Section "blog") (eq .Kind "taxonomy") (eq .Kind "term") }}
     <link rel="stylesheet" href="{{ "css/tailwind-blog.min.css" | relURL }}">
     {{- end }}
+    <!-- Blog single-post styles (code-copy buttons + light/dark overrides);
+         previously ~680 lines of inline CSS duplicated on every post page. -->
+    {{- if and (eq .Section "blog") (eq .Kind "page") (ne .Layout "archive") }}
+        {{- $blogsingle := resources.Get "/scss/blog-single.scss" | css.Sass (dict "enableSourceMap" (not hugo.IsProduction)) }}
+        {{- if hugo.IsProduction }}
+            {{- $blogsingle = $blogsingle | minify | fingerprint "sha384" }}
+        {{- end -}}
+        <link rel="stylesheet" href="{{ $blogsingle.RelPermalink }}" {{ if hugo.IsProduction }}integrity="{{ $blogsingle.Data.Integrity }}"{{ end -}}/>
+    {{- end }}
     <!-- Custom CSS -->
     {{- $options := dict "enableSourceMap" true }}
     {{- if hugo.IsProduction}}
