@@ -9,7 +9,7 @@ lastmod: "2026-04-04T00:00:00-05:00"
 toc: true
 ---
 
-![system-agent](https://storage.googleapis.com/mule-storage/system-agent.png)
+![The System Agent settings page in the Mule web UI, showing the configuration for system tasks such as commit messages and PR descriptions](https://storage.googleapis.com/mule-storage/system-agent.png)
 
 ## Overview
 

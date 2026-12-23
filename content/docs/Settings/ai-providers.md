@@ -9,7 +9,7 @@ lastmod: "2026-03-29T00:00:00-05:00"
 toc: true
 ---
 
-![ai-providers](https://storage.googleapis.com/mule-storage/ai-providers.png)
+![The AI Providers settings page in the Mule web UI, listing configured OpenAI, Anthropic, Gemini, and Ollama providers](https://storage.googleapis.com/mule-storage/ai-providers.png)
 
 Mule supports configuring multiple AI providers. These are used to provide the models that will be used by Agents.
 

@@ -9,7 +9,7 @@ lastmod: "2026-11-24T00:00:00-05:00"
 toc: true
 ---
 
-![agents](https://storage.googleapis.com/mule-storage/agents.png)
+![The Agents settings page in the Mule web UI, listing agents with their provider, model, and system prompt configuration](https://storage.googleapis.com/mule-storage/agents.png)
 
 Agents are the core workers in Mule. Each agent is configured with an AI Provider, Model, and a system prompt that defines its behavior.
 

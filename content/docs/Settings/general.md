@@ -9,7 +9,7 @@ lastmod: "2026-11-15T00:00:00-05:00"
 toc: true
 ---
 
-![general-settings](https://storage.googleapis.com/mule-storage/general-settings.png)
+![The General settings page in the Mule web UI, showing timeout and tool-call configuration values](https://storage.googleapis.com/mule-storage/general-settings.png)
 
 ## Where settings live
 
