@@ -1,7 +1,7 @@
 ---
 weight: 500
 title: "Settings"
-description: "Configure Mule's behavior including AI providers, agents, workflows, and system preferences"
+description: "Configure Mule: AI providers, agents, workflows, tools, skills, memory, wakes, database migrations, authentication, the embedded web UI, and runtime settings."
 tags: ["settings", "configuration", "agents"]
 icon: "article"
 date: "2025-02-20T21:01:12-05:00"

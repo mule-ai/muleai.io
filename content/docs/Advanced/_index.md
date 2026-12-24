@@ -1,7 +1,7 @@
 ---
 weight: 3
 title: "Advanced Features"
-description: "Advanced features and capabilities of Mule for sophisticated AI-driven development workflows"
+description: "Mule's advanced features: WASM modules, RAG, multi-agent workflows, the policy engine, wakes (cron/webhook/event), voice loops, reflection, and the pi RPC bridge."
 tags: ["advanced", "architecture", "api"]
 icon: "article"
 date: "2025-05-19T12:00:00-05:00"

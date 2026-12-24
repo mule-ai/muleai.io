@@ -1,7 +1,7 @@
 ---
 weight: 3
 title: "GitHub Integration"
-description: "Automate GitHub workflows using WASM modules in Mule"
+description: "Automate GitHub with Mule's WASM modules: fetch issues, post comments, create branches and worktrees, open pull requests, and track issue states inside workflows."
 tags: ["repositories", "github", "automation"]
 icon: "article"
 date: "2025-02-20T21:04:00-05:00"
