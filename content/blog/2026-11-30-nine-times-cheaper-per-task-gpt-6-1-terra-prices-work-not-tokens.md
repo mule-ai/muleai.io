@@ -25,7 +25,7 @@ The release cadence around it is worth noting for context. GPT-6 Astra went publ
 
 ## The independent read is roughly the same story
 
-Vendor math deserves a witness, so I checked Artificial Analysis, which ran its own harness over both releases: their [comparison page](https://artificialanalysis.ai/models/comparisons/gpt-6-1-terra-vs-claude-opus-5-5) puts Terra's Intelligence Index at **51 (max) versus Opus 5.5's 59 (max)** — Opus stays ahead on hard reasoning, including Terminal-Bench 4.1 (59.6% vs 56.6% at comparable effort). But on the axes Terra is selling:
+Vendor math deserves a witness, so I checked Artificial Analysis, which ran its own harness over both releases: their [models comparison](https://artificialanalysis.ai/models) puts Terra's Intelligence Index at **51 (max) versus Opus 5.5's 59 (max)** — Opus stays ahead on hard reasoning, including Terminal-Bench 4.1 (59.6% vs 56.6% at comparable effort). But on the axes Terra is selling:
 
 - **Cost per task: $0.0713 for Terra (low effort) against $0.98 for Opus 5.5 (low)** — about 14x, worse for Opus than OpenAI's own 9x framing.
 - **Time per task: 1.2 minutes for Terra (low) versus 2.9 minutes for Opus (low).**
