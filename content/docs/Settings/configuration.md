@@ -5,7 +5,7 @@ description: "Configuration options for Mule including CLI flags, environment va
 tags: ["settings", "configuration", "environment", "deployment"]
 icon: "article"
 date: "2026-04-10"
-lastmod: "2026-11-07T00:00:00-05:00"
+lastmod: "2026-12-28T00:00:00-05:00"
 toc: true
 ---
 
@@ -82,24 +82,29 @@ While Mule primarily uses CLI flags and database-stored settings, the following 
 
 ### Provider API Keys
 
-Set your AI provider API keys as environment variables:
+Mule does **not** read provider API keys from environment variables. There is
+no `OPENAI_API_KEY`, `GOOGLE_API_KEY`, or `ANTHROPIC_API_KEY` lookup in the
+Mule binary. Provider keys are supplied when you create or update a provider
+through the Providers API (`POST/PUT /api/v1/providers`, field
+`api_key_encrypted`) and are stored in the `providers` table encrypted with
+AES-GCM using the `MULE_ENCRYPTION_SECRET` key (see below). At agent-execution
+time the stored key is injected into the `pi` child process environment as
+`ANTHROPIC_API_KEY` — see [Pi RPC Bridge](/docs/advanced/pi-rpc-bridge/).
 
 ```bash
-# Anthropic (Claude)
-export ANTHROPIC_API_KEY="sk-ant-..."
-
-# OpenAI (GPT-4, GPT-4o)
-export OPENAI_API_KEY="sk-..."
-
-# Google (Gemini)
-export GOOGLE_API_KEY="..."
-
-# Ollama (Local models)
-# No API key needed, but Ollama must be running locally. The Ollama base
-# URL is configured per-provider via the Providers API `api_base_url` field
-# (e.g. "http://localhost:11434") — Mule does not read an OLLAMA_HOST
-# environment variable. See [AI Providers](/docs/settings/ai-providers/).
+# Register a provider with its key (keys are NOT taken from the shell env):
+curl -X POST http://localhost:8140/api/v1/providers \
+  -H "Authorization: Bearer $MULE_ADMIN_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"anthropic","api_key_encrypted":"sk-ant-..."}'
 ```
+
+Keys you happen to export in the server's shell are only inherited by the
+`pi` child process, and Mule itself never consults them. The one exception
+is the Ollama base URL: it is configured per-provider via the Providers API
+`api_base_url` field (e.g. `"http://localhost:11434"`) — Mule does not read
+an `OLLAMA_HOST` environment variable. See
+[AI Providers](/docs/settings/ai-providers/).
 
 ### Authentication & Tenancy
 

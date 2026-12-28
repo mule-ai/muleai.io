@@ -5,7 +5,7 @@ description: "Install and run Mule: Docker or Go setup, the web UI and API, and 
 tags: ["getting-started", "installation", "quickstart"]
 icon: "article"
 date: "2025-02-20T20:46:32-05:00"
-lastmod: "2026-11-11T00:00:00-05:00"
+lastmod: "2026-12-28T00:00:00-05:00"
 toc: true
 ---
 
@@ -468,9 +468,11 @@ Options:
 
 The database connection string and listen address are configured **only** via the
 `-db` and `-listen` CLI flags — there are no environment-variable equivalents.
-Environment variables are used for authentication/bootstrap, provider API keys,
-and the forge memory-trigger lane (`MULE_*`, `ANTHROPIC_API_KEY`,
-`OPENAI_API_KEY`, `GOOGLE_API_KEY`, `FORGE_TRIGGER_*`). See
+Environment variables are used for authentication/bootstrap
+(`MULE_ADMIN_*`, `MULE_ENCRYPTION_SECRET`, `MULE_NO_AUTH`) and the forge
+memory-trigger lane (`FORGE_TRIGGER_*`). Provider API keys are **not**
+environment variables: they are submitted through the Providers API and
+stored encrypted in the database. See
 [Configuration](/docs/settings/configuration) for the full table.
 
 ## Demo
