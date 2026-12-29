@@ -1,0 +1,8 @@
+# Override the lotusdocs theme's demo data/landing.yaml.
+# The theme ships a demo "image compare" landing section with enable: true;
+# the theme baseof then flips site-wide Scratch "image_compare_enabled",
+# making every blog/taxonomy page load ~48 KB of unused image-compare JS.
+# This project has no landing pages, so keep it off. (hero/featureGrid are
+# only consumed by landing templates we never render, so they are left as-is.)
+imageCompare:
+  enable: false
