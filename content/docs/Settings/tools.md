@@ -1,7 +1,7 @@
 ---
 weight: 8
 title: "Tools"
-description: "Reference for Mule's tool layer: the in-process Go tool registry (bash, filesystem, http, database, memory), how tools do and do not reach a running agent, tool records via the /api/v1/tools API, and per-agent tool associations."
+description: "Mule's tool layer: the in-process Go tool registry, how tools do (and do not) reach a running agent, tool records via /api/v1/tools, and agent tool associations."
 tags: ["settings", "tools", "bash", "filesystem", "http"]
 icon: "article"
 date: "2026-03-29T00:00:00-05:00"

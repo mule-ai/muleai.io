@@ -1,7 +1,7 @@
 ---
 weight: 10
 title: "Tutorials"
-description: "Step-by-step Mule tutorials from beginner to advanced: create your first agent workflow, manage working directories, run batch and async workflows, build custom WASM modules, and automate Git operations."
+description: "Step-by-step Mule tutorials: your first agent workflow, working directories, batch and async workflows, custom WASM modules, and Git automation."
 tags: ["tutorials", "workflows", "getting-started", "wasm", "agents"]
 icon: "article"
 date: "2026-03-21T00:00:00-05:00"
