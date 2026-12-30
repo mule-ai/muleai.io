@@ -5,7 +5,7 @@ description: "Mule's two validation layers: data-structure checks on API resourc
 tags: ["validation", "retry", "quality", "workflows"]
 icon: "article"
 date: "2025-05-19T12:00:00-05:00"
-lastmod: "2026-03-21T03:01:00-05:00"
+lastmod: "2026-12-30T00:00:00-05:00"
 toc: true
 ---
 
@@ -36,7 +36,7 @@ func (v *Validator) ValidateProvider(provider *primitive.Provider) ValidationErr
 Validates:
 - Name is required and non-empty
 - API base URL is required and must be a valid URL
-- API key is required
+- API key is required (validated on the `api_key_encrypted` field)
 
 ### Workflow Validation
 
@@ -47,6 +47,34 @@ func (v *Validator) ValidateWorkflow(workflow *primitive.Workflow) ValidationErr
 Validates:
 - Name is required and non-empty
 
+### Policy Rule Validation
+
+Policy writes are validated by two functions in `internal/validation/policy.go`
+(used by both the REST handlers and `internal/policy/store.go`), so a malformed
+rule can never be stored:
+
+```go
+func ValidatePolicyScope(scope, agentID string) error
+func ValidateRules(rules []Rule) error
+```
+
+`ValidatePolicyScope` accepts `global`, `org`, or `agent`, and requires a
+non-empty `agent_id` when `scope == "agent"`.
+
+`ValidateRules` requires a **non-empty** rules array and, for every rule:
+
+| Field | Rule |
+|-------|------|
+| `id` | required, unique within the array |
+| `disposition` | one of `allow`, `deny`, `ask` |
+| `sensitivity` | one of `low`, `normal`, `sensitive` |
+| `action.tool` | one of `bash`, `write`, `edit`, `web`, `email`, `*` |
+| `action.match` | optional glob that must **parse** (≤ 512 chars); empty means "every call of this tool" |
+
+Verdict semantics and the two-leg `match` behaviour live in
+[Policy Engine](/docs/advanced/policy-engine/#matching-semantics); the matcher
+itself (`MatchRule`, `RenderInput`) also lives in `internal/validation`.
+
 ### Workflow Step Validation
 
 ```go
@@ -56,9 +84,37 @@ func (v *Validator) ValidateWorkflowStep(step *primitive.WorkflowStep) Validatio
 Validates:
 - Workflow ID is required
 - Step order must be non-negative
-- Step type must be either `agent` or `wasm_module`
+- Step type must be one of `agent`, `wasm_module`, `forge_conversation`, or
+  `voice_call` (the same set the `workflow_steps_step_type` check constraint
+  allows; `voice_call` was added by migration `0016_voice_step.sql`)
 - For agent steps: agent ID is required
 - For WASM steps: WASM module ID is required
+- For `forge_conversation` steps: the `config` object is validated by
+  `ValidateForgeConversationStep` (below)
+- For `voice_call` steps: `config` must be a non-empty object (forge
+  credentials plus audio knobs; see
+  [Voice Loop](/docs/advanced/voice-loop/#step-config))
+
+A failed step validation is returned as `400 Bad Request` from
+`POST /api/v1/workflows/{id}/steps`, with all field errors joined by `; `.
+
+### Forge Conversation Step Validation
+
+```go
+func (v *Validator) ValidateForgeConversationStep(config map[string]interface{}) ValidationErrors
+```
+
+Validates the `config` map of a `forge_conversation` step:
+
+| Field | Rules |
+|-------|-------|
+| `forge_url` | required; must parse as an `http`/`https` URL with a host |
+| `api_key` | required (the forge `sk_forge_…` key, inlined in config in v1) |
+| `content` | required; a Go `text/template` rendered over the job input |
+| `mode` | optional; one of `message`, `steer`, `follow_up`, `fork` (`ForgeConversationModes`) |
+| `wait` | optional; must be a boolean if present |
+| `timeout_secs` | optional; must be a positive integer if present |
+| `agent_id` / `conversation_id` | at least one is required; `mode: "fork"` additionally requires `agent_id` |
 
 ### Tool Validation
 
@@ -71,22 +127,30 @@ Validates:
 - Metadata is required
 - Tool type must be one of: `http`, `database`, `memory`, `filesystem`
 
-> **Note:** The `bash` tool is a built-in tool that doesn't require metadata validation. It's automatically available to agents and doesn't need to be created as a database record. However, when assigning tools to agents in the database, only `http`, `database`, `memory`, and `filesystem` tool types are valid stored tools.
+> **Note:** `bash` is not a valid stored tool type — `ValidateTool` rejects it.
+> `bash` exists as a Go built-in in `internal/tools`, and separately as one of
+> `pi`'s own built-in tools (which is what an agent actually calls). See
+> [Tools](/docs/settings/tools/#how-tools-actually-reach-the-agent).
 
 #### Database-Stored Tools vs Built-in Tools
 
 Mule has two categories of tools:
 
-**Database-Stored Tools** (created via API, stored in database):
+**Database-Stored Tools** (created via API, stored in database; the only types
+`ValidateTool` accepts):
 - `http` - Make HTTP requests to external APIs
-- `database` - Query databases directly (PostgreSQL)
+- `database` - Query databases directly (PostgreSQL, `SELECT`-only)
 - `memory` - Store and retrieve semantic memories using vector embeddings
 - `filesystem` - Read, write, and manage files
 
-**Built-in Tools** (automatically available, no database record needed):
-- `bash` - Execute shell commands (always available to agents)
+**Built-in Go Tools** (compiled into the server, no database record):
+- `bash` - Execute shell commands via `bash -c` (30 s timeout)
+- plus Go implementations of `filesystem`, `http`, `database`, and `memory`
 
-When you assign tools to an agent via the database, you reference database-stored tools by their UUID. The `bash` tool is always available and doesn't need to be explicitly assigned.
+Both categories live in the in-process tool registry, which is **not** on the
+agent execution path (agents run through `pi`, which supplies its own tools).
+Assigning a stored tool to an agent records metadata only. See
+[Tools](/docs/settings/tools/#how-tools-actually-reach-the-agent).
 
 ### Skill Validation
 
@@ -114,12 +178,15 @@ When a job exceeds the timeout, it's marked as failed with the error: `"job time
 
 ### Step Type Validation
 
-Workflow steps are validated at execution time:
+Workflow steps are validated when created (`ValidateWorkflowStep`):
 
 1. **Agent Steps**: Require a valid agent ID
 2. **WASM Steps**: Require a valid WASM module ID
+3. **forge_conversation Steps**: Require the forge config fields (above)
+4. **voice_call Steps**: Require a non-empty config object
 
-If either is missing, the step fails with an appropriate error message.
+If a required field is missing, the API rejects the step with
+`400 Bad Request`.
 
 ### Working Directory Persistence
 
@@ -345,7 +412,9 @@ func (v *Validator) ValidateID(id string, fieldName string) ValidationErrors
 
 Validates:
 - ID is not empty
-- ID follows UUID format (8-4-4-4-12 hex pattern)
+
+> UUID format checking is **intentionally lenient**: any non-empty string is
+> accepted, because the store may use non-UUID ids.
 
 ## Error Handling
 

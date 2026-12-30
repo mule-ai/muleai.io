@@ -1,20 +1,56 @@
 ---
 weight: 8
 title: "Tools"
-description: "Reference for Mule agent tools: the five built-in tools (bash, filesystem, http, database, memory), the tool registry, per-agent tool assignment, custom tool registration, and the /api/v1/tools management API."
+description: "Reference for Mule's tool layer: the in-process Go tool registry (bash, filesystem, http, database, memory), how tools do and do not reach a running agent, tool records via the /api/v1/tools API, and per-agent tool associations."
 tags: ["settings", "tools", "bash", "filesystem", "http"]
 icon: "article"
 date: "2026-03-29T00:00:00-05:00"
-lastmod: "2026-11-28T00:00:00-05:00"
+lastmod: "2026-12-30T00:00:00-05:00"
 toc: true
 ---
 
 
-Tools extend Mule agents with capabilities to interact with external systems, execute commands, and manipulate data. Each tool provides specific functionality that agents can invoke during task execution.
+Tools extend Mule with capabilities to interact with external systems, execute commands, and manipulate data. This page covers two things that are easy to confuse: the **in-process Go tool registry** (`internal/tools`) and the **tool records** managed through `/api/v1/tools` (and the web UI). Read [How Tools Actually Reach the Agent](#how-tools-actually-reach-the-agent) first — it explains what does and does not change what a running agent can do.
 
-## Built-in Tools
+## How Tools Actually Reach the Agent
 
-Mule provides five built-in tools that are always available:
+Agents are executed by spawning the **`pi` CLI over RPC**
+(`internal/agent/runtime.go` → `internal/agent/pirc`), and `pi` brings its
+**own** tool set (read, write, edit, bash, grep, find, …). Concretely, today:
+
+- **The Go built-in tools are not on the agent's execution path.** The
+  in-process registry (`internal/tools.NewRegistryWithConfig`) registers
+  `bash`, `filesystem`, `http`, `database`, and `memory`, but nothing in the
+  agent or workflow execution path calls
+  `Registry.Get(name).Execute(...)`. Its only live consumer is the
+  **memory tool** re-initialization triggered by
+  `PUT /api/v1/memory-config` (see
+  [Memory Configuration](/docs/settings/memory)). The other four Go tools are
+  reachable only from Go code (see `examples/bash_tool_demo.go`).
+- **`GET /api/v1/tools` lists database rows, not the Go registry.** Tool
+  records are configuration/metadata — useful for inventory, the web UI, and
+  cross-system tool policy — and are validated on write (`metadata.tool_type`
+  must be one of `http`, `database`, `memory`, `filesystem`; see
+  [Validation](/docs/advanced/validation)). Assigning them to an agent via
+  `POST /api/v1/agents/{id}/tools` writes an `agent_tools` row that
+  `GET /api/v1/agents/{id}/tools` returns; it does **not** grant or remove a
+  capability in the running `pi` process.
+- **`pi`'s real tool switches are the bridge flags.** `pirc.Config` supports
+  `Tools` (→ `--tools` allow-list), `NoTools` (→ `--no-tools`), and
+  `Extensions` (→ `--extension`), but `AgentRuntime` does not currently
+  populate them, so `pi` starts with its default tool set. See
+  [pi RPC Bridge](/docs/advanced/pi-rpc-bridge/#configuration).
+
+Practical consequence: to constrain what an agent may do, use
+**skills** (assigned through the database → `--skill`, the one per-agent
+setting that does reach `pi`), **policy rules** for tool-call verdicts
+([Policy Engine](/docs/advanced/policy-engine)), and the **step types** you
+put in a workflow — not the tool rows on this page.
+
+## Built-in Go Tools
+
+The registry registers five built-in tools at startup (`memory` only when a
+memory configuration exists):
 
 | Tool | Description | Use Case |
 |------|-------------|----------|
@@ -26,22 +62,32 @@ Mule provides five built-in tools that are always available:
 
 ## Tool Registry
 
-The tool registry manages all available tools and allows you to:
+The Go tool registry (`internal/tools/registry.go`) is an in-process map of
+`Name() → Tool`, where a `Tool` implements `Execute(ctx, params)` and
+`GetSchema()`. It supports:
 
-- List all registered tools
-- Register custom tools
-- Assign tools to agents
-- Configure tool behavior per agent
+- `List()` / `GetToolNames()` — enumerate registered tools
+- `Register(tool)` — add a tool (Go code, not an API call)
+- `ReinitializeMemoryTool()` — rebuild the vector `memory` tool after
+  `PUT /api/v1/memory-config`
 
-### Built-in Tools
+> There is **no** HTTP endpoint that executes a registered tool, and no API
+> that registers one at runtime. Custom tools are registered by Go code
+> against the registry (see [Custom Tools](#custom-tools)); the `/api/v1/tools`
+> endpoints only manage database records.
 
-The following tools are automatically registered:
+### Registered Tools
 
-- **memory**: Store and retrieve memories using vector embeddings
-- **filesystem**: File system operations (read, write, delete, list)
+The following tools are registered by `NewRegistry` /
+`NewRegistryWithConfig`:
+
+- **memory**: Store and retrieve memories using vector embeddings (only when a
+  `memory_config` row exists; see the two-mode note under
+  [Memory Tool](#memory-tool))
+- **filesystem**: File system operations (read, write, delete, list), rooted at `.`
 - **http**: HTTP requests with support for headers and body
-- **database**: PostgreSQL database queries
-- **bash**: Shell command execution
+- **database**: Read-only (`SELECT`-only) PostgreSQL queries
+- **bash**: Shell command execution via `bash -c` with a baked-in 30 s timeout
 
 ## Tool Management API
 
@@ -107,6 +153,11 @@ curl -X DELETE http://localhost:8140/api/v1/tools/{id}
 ```
 
 ## Agent Tool Assignment
+
+These routes manage `agent_tools` rows (metadata; see
+[How Tools Actually Reach the Agent](#how-tools-actually-reach-the-agent)).
+Tool records are **global** — `primitive.Tool` carries no `owner_id` — while
+agents are owner-scoped, so any key may reference any tool id.
 
 ### List Tools Assigned to an Agent
 
@@ -376,7 +427,16 @@ registry.Register(&MyTool{})
 
 When creating or updating an agent, you can specify which tools it has access to:
 
+## Tool Selection in Agents
+
+Because tool rows are metadata (see
+[How Tools Actually Reach the Agent](#how-tools-actually-reach-the-agent)),
+assign them **after** creating the agent with the assignment route — the
+agent create/update handlers accept `skill_ids`, **not** a `tool_ids` field,
+so a `tool_ids` key in the create body is silently ignored:
+
 ```bash
+# 1. create the agent (skills only are honoured here)
 curl -X POST http://localhost:8140/api/v1/agents \
   -H "Content-Type: application/json" \
   -d '{
@@ -384,9 +444,13 @@ curl -X POST http://localhost:8140/api/v1/agents \
     "description": "Agent with file and command tools",
     "provider_id": "provider-uuid",
     "model_id": "claude-sonnet-4-20250514",
-    "system_prompt": "You are a helpful coding assistant.",
-    "tool_ids": ["bash-tool-uuid", "filesystem-tool-uuid"]
+    "system_prompt": "You are a helpful coding assistant."
   }'
+
+# 2. record tool associations
+curl -X POST http://localhost:8140/api/v1/agents/<agent_id>/tools \
+  -H "Content-Type: application/json" \
+  -d '{ "tool_id": "bash-tool-uuid" }'
 ```
 
 ## Best Practices
@@ -402,10 +466,12 @@ curl -X POST http://localhost:8140/api/v1/agents \
 
 ### Tool Not Found
 
-If an agent reports a tool not found error:
+If a tool record is missing from `GET /api/v1/tools`:
 1. Verify the tool is registered: `GET /api/v1/tools`
 2. Check the tool is assigned to the agent: `GET /api/v1/agents/{id}/tools`
-3. Restart the agent if configuration changed
+3. Remember these are database records: an agent reporting "tool not found"
+   during a run is a **`pi` runtime** tool issue (the tool `pi` itself
+   provides), not a missing record here
 
 ### Database Connection Issues
 

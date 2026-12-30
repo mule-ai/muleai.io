@@ -5,7 +5,7 @@ description: "Configure AI agents with providers, models, skills, and tools"
 tags: ["settings", "agents", "pi", "tools"]
 icon: "article"
 date: "2025-02-20T20:54:52-05:00"
-lastmod: "2026-11-24T00:00:00-05:00"
+lastmod: "2026-12-30T00:00:00-05:00"
 toc: true
 ---
 
@@ -22,8 +22,8 @@ When creating an agent, you configure:
 - **AI Provider**: The configured AI provider to use
 - **Model**: The specific model from that provider (format: `provider/model-id`, e.g., `anthropic/claude-sonnet-4.5`)
 - **System Prompt**: Instructions that define the agent's behavior and capabilities
-- **Tools**: External capabilities the agent can use (filesystem, bash, HTTP, database, memory)
-- **Skills**: pi agent skills that extend the agent's capabilities
+- **Tools**: External capabilities recorded against the agent (filesystem, bash, HTTP, database, memory). These are database records managed through `/api/v1/tools`; see [Tools](/docs/settings/tools/#how-tools-actually-reach-the-agent) for what actually reaches a running agent
+- **Skills**: pi agent skills that extend the agent's capabilities (assigned through the database; each enabled skill's path becomes `--skill` on the `pi` command line)
 - **PI Config**: Advanced settings for the PI runtime (thinking level, etc.)
 - **External Reference**: An optional identifier that links the agent to its counterpart in an external system (see [External Reference](#external-reference))
 
@@ -45,7 +45,12 @@ It is backed by the `external_ref` column added in migration `0011_add_external_
 
 ## PI Configuration
 
-The PI Config allows you to fine-tune how the agent processes tasks. This is passed as a JSON object when creating or updating an agent:
+`pi_config` is a free-form JSONB column on the agent record: whatever you send
+is stored and echoed back by the agent endpoints. **Only one key is read by
+the runtime today** — `thinking_level` (see
+[Thinking Levels](#thinking-levels)). Everything else in the example below is
+accepted, persisted, and currently inert; it is documented because the web UI
+sends it and because the pi bridge supports the corresponding flags:
 
 ```json
 {
@@ -56,6 +61,12 @@ The PI Config allows you to fine-tune how the agent processes tasks. This is pas
   "working_dir": "/path/to/default/directory"
 }
 ```
+
+> **How skills really work.** Skills reach `pi` through the **database
+> assignment**, not this column: `PUT /api/v1/agents/{id}/skills` stores
+> `agent_skills` rows, and the runtime passes each enabled skill's `path` to
+> `pi` as `--skill <path>`. The `pi_config.skills` array is not read. See
+> [Skills](/docs/settings/skills/).
 
 ### Thinking Levels
 
@@ -74,23 +85,29 @@ Higher thinking levels result in more thoughtful responses but take longer to ge
 
 ### Additional Configuration Options
 
-The PI Config supports several additional options:
+These keys are **stored but not consumed** by the runtime (`pi_config` is
+JSONB, so they survive create/update):
 
-| Option | Type | Description |
-|--------|------|-------------|
-| `skills` | array | List of pi skill identifiers to enable (e.g., `search-cli`, `actual-budget`) |
-| `tools` | array | List of tool names the agent can use (e.g., `read`, `write`, `edit`, `bash`, `grep`, `find`) |
-| `extensions` | array | List of pi extensions to enable |
-| `working_dir` | string | Default working directory for agent operations |
+| Option | Type | Status |
+|--------|------|--------|
+| `skills` | array | Not read — use `PUT /api/v1/agents/{id}/skills` instead |
+| `tools` | array | Not read — `pi` starts with its default tool set (the bridge supports `--tools`, but `AgentRuntime` never sets it) |
+| `extensions` | array | Not read — the bridge supports `--extension`, but `AgentRuntime` never sets it |
+| `working_dir` | string | Not read — the working directory comes from the **job** (`working_directory` on the job; see [Working Directory](/docs/tutorials/working-directory)) |
 
-> **Note**: There are two ways to configure skills for agents:
-> 1. **PI Config `skills` array**: Lists pi skill identifiers (e.g., `search-cli`, `actual-budget`) that the pi runtime will use
-> 2. **Database skill assignment**: Assigns Mule-managed skills stored in the database via `/api/v1/agents/{id}/skills`
-> Both can be used together - PI Config skills are used by the pi runtime, while database skills are managed by Mule.
+> **Note**: There are two places skills appear:
+> 1. **PI Config `skills` array**: stored on the agent, **not** read by the runtime
+> 2. **Database skill assignment**: `/api/v1/agents/{id}/skills` → `agent_skills`
+>    rows → each enabled skill's `path` becomes `--skill <path>` on the `pi`
+>    command line
+>
+> Only the database assignment reaches the running agent.
 
 ### Available Tools
 
-When configuring `tools` in PI Config, you can specify any of these available tools:
+Agents run inside the `pi` runtime, so the tools an agent can call are **pi's
+own built-in tools**, not Mule's database tool records. The set `pi` exposes
+by default (and what a `--tools` allow-list would select from) is:
 
 | Tool | Description |
 |------|-------------|
@@ -100,6 +117,11 @@ When configuring `tools` in PI Config, you can specify any of these available to
 | `bash` | Execute shell commands |
 | `grep` | Search for patterns in files |
 | `find` | Find files by name or pattern |
+
+Mule does not currently pass `--tools` or `--no-tools` for agent executions, so
+you cannot narrow this set per agent from Mule today; see
+[Tools](/docs/settings/tools/#how-tools-actually-reach-the-agent) for what the
+`/api/v1/tools` records do and do not do.
 
 ## System Prompt
 
@@ -127,7 +149,11 @@ When reviewing, consider:
 
 ## Tools
 
-Agents can be assigned tools to interact with external systems. For complete documentation on available tools and configuration, see the [Tools documentation](/docs/settings/tools).
+Agents can carry tool associations for inventory and cross-system tool policy.
+For complete documentation on the tool layer and what reaches a running agent,
+see the [Tools documentation](/docs/settings/tools).
+
+The tool records Mule validates and stores are:
 
 - **filesystem**: Read and write files on the system
 - **bash**: Execute shell commands

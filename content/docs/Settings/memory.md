@@ -5,7 +5,7 @@ description: "Configure vector embedding storage for semantic search and context
 tags: ["settings", "memory", "rag", "embeddings"]
 icon: "article"
 date: "2026-03-28T00:00:00-05:00"
-lastmod: "2026-12-04T00:00:00-05:00"
+lastmod: "2026-12-30T00:00:00-05:00"
 toc: true
 ---
 
@@ -22,6 +22,15 @@ The memory configuration controls how Mule stores and retrieves embeddings for s
 - Build knowledge bases for specialized agents
 
 The memory tool runs in **vector mode** only when a valid memory configuration exists and an embedding provider can be initialized. If no `memory_config` row exists at startup, the `memory` tool is not registered at all; saving a configuration via the API registers it without a restart. If the embedding provider itself fails to initialize, the agent runtime falls back to a legacy in-process key-value `memory` tool (`get`/`set`/`delete`/`list`, no embeddings, contents lost on restart) until the next restart. See [Tools → Memory Tool](/docs/settings/tools/#memory-tool) for both modes.
+
+> **Where the tool lives.** The `memory` tool is a Go tool in Mule's
+> in-process registry (`internal/tools/registry.go`), and that registry is not
+> on the `pi` agent execution path — agents are run by the `pi` CLI, which
+> brings its own tool set. Saving a memory configuration therefore wires up the
+> registry's vector memory tool (and its hot re-initialization on
+> `PUT /api/v1/memory-config`); it does not by itself make a `pi`-executed
+> agent call it. See
+> [Tools → How Tools Actually Reach the Agent](/docs/settings/tools/#how-tools-actually-reach-the-agent).
 
 ## Memory Configuration Structure
 
@@ -169,7 +178,7 @@ The `default_top_k` field controls how many results are returned from semantic s
 
 ## Memory Tool Operations
 
-When agents use the memory tool, they can perform these operations:
+The operations the registered `memory` tool accepts:
 
 ### Store Content
 

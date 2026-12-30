@@ -5,7 +5,7 @@ description: "How Mule runs agents on the pi runtime: the pirc subprocess bridge
 tags: ["pi", "pirc", "runtime", "rpc", "websocket", "agents"]
 icon: "article"
 date: "2026-11-03"
-lastmod: "2026-12-15T00:00:00-05:00"
+lastmod: "2026-12-30T00:00:00-05:00"
 toc: true
 ---
 
@@ -60,15 +60,23 @@ agent's provider:
 | `SystemPrompt` | `agents.system_prompt` | `--system-prompt` |
 | `ThinkingLevel` | `pi_config.thinking_level` (default `medium`; `off`, `minimal`, `low`, `medium`, `high`, `xhigh`) | `--thinking` |
 | `Skills` | Enabled `agent_skills` paths | `--skill` (one per skill) |
-| `Tools` | Optional allow-list | `--tools` |
-| `NoTools` / `NoExtensions` | Disable pi built-in tools / extensions | `--no-tools` / `--no-extensions` |
-| `Extensions` | Extension paths | `--extension` |
+| `Tools` | Optional allow-list — **available on `pirc.Config`; `AgentRuntime` does not set it**, so `pi` runs with its default tool set | `--tools` |
+| `NoTools` / `NoExtensions` | Disable pi built-in tools / extensions — **available on `pirc.Config`; `AgentRuntime` does not set them** | `--no-tools` / `--no-extensions` |
+| `Extensions` | Extension paths — **available on `pirc.Config`; `AgentRuntime` does not set them** | `--extension` |
 | `WorkingDirectory` | Job working directory | process `Dir` |
 | `SessionDir` | Optional pi session directory (available on `pirc.Config`; `AgentRuntime` never sets it, since Mule always runs `--no-session`) | `--session-dir` |
 | `Timeout` | Defaults to 5 minutes | (enforced by Mule, not pi) |
 
 See [Agents](/docs/settings/agents) for how `pi_config` and skills are
 managed per agent.
+
+> **What `AgentRuntime` actually passes today.** The agent runtime only fills
+> in `Provider`, `ModelID`, `APIKey`, `SystemPrompt`, `ThinkingLevel`,
+> `Skills`, `WorkingDirectory`, and `Timeout`. Of the `pi_config` JSON on the
+> agent record, only `thinking_level` is read (see
+> [Agents](/docs/settings/agents/#pi-configuration)); the rest of the bridge's
+> fields above exist for callers such as `pirc.StreamAgentExecution` and are
+> left at their zero values by the agent runtime.
 
 ## RPC Commands (Mule → pi)
 
