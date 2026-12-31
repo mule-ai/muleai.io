@@ -5,7 +5,7 @@ description: "Extending Mule with tools, skills, and WASM modules"
 tags: ["integrations", "skills", "tools", "websocket", "api"]
 icon: "article"
 date: "2025-05-19T12:00:00-05:00"
-lastmod: "2026-10-31T00:00:00-05:00"
+lastmod: "2026-12-31T00:00:00-05:00"
 toc: true
 ---
 
@@ -70,22 +70,19 @@ Skills extend agent capabilities using the pi agent framework:
 
 For detailed information on managing skills, see the [Skills documentation](/docs/settings/skills).
 
-### Extensions System
+### Extensions (pi runtime)
 
-The extensions system allows you to extend agent capabilities with custom extensions:
-
-```yaml
-extensions:
-  - name: "custom-extension"
-    enabled: true
-```
-
-Extensions are loaded by the pi runtime and can provide:
-- Additional tools and capabilities
-- Custom UI interactions
-- External service integrations
-
-**Note:** Extensions must be installed and available to the pi runtime. Contact your system administrator for available extensions.
+`pi` itself supports **extensions** — plugins that add tools, custom UI
+interactions, and external service integrations to a running agent.
+In Mule, however, extensions are **not currently wired up**: the bridge
+config (`pirc.Config`) has an `Extensions` field (→ `--extension`), but
+`AgentRuntime` does not populate it, and the `extensions` key in an
+agent's `pi_config` JSONB is never read (only `thinking_level` is).
+Storing extension names in `pi_config` today has no effect on the
+executed agent — see
+[pi RPC Bridge](/docs/advanced/pi-rpc-bridge/#configuration) and
+[Tools](/docs/settings/tools/#how-tools-actually-reach-the-agent).
+The per-agent setting that **does** reach `pi` is skills (`--skill`).
 
 ### Extension UI Request/Response Pattern
 
@@ -367,56 +364,32 @@ func get_last_response_status() uint32
 
 See `examples/wasm/http-request/` in the Mule source for a complete working example with JSON response parsing.
 
-### Built-in Tools
+### Go Tool Registry (not on the agent path)
 
-Mule provides built-in tools for workflow steps. For complete documentation on tool configuration and the Tools API, see the [Tools documentation](/docs/settings/tools).
+Mule ships an in-process Go tool registry (`internal/tools`) with five
+built-in tools — `bash`, `filesystem`, `http`, `database`, and `memory`.
+They are **plain Go components, not workflow steps**: nothing on the
+agent or workflow execution path dispatches to them (their only live
+consumer is the memory tool's re-initialization), and workflow steps
+do **not** take a `tool_type` field. Running agents get their tools
+from `pi` itself, not from this registry.
 
-#### Bash Tool
-Execute shell commands:
-```yaml
-tool_type: bash
-command: "ls -la"
-timeout: 30
-```
-
-#### Filesystem Tool
-File system operations:
-```yaml
-tool_type: filesystem
-operation: "read"  # read, write, delete, list, exists
-path: "/tmp/data.json"
-```
-
-#### HTTP Tool
-Make HTTP requests:
-```yaml
-tool_type: http
-url: "https://api.example.com/data"
-method: "GET"
-headers:
-  Authorization: "Bearer token"
-```
-
-#### Database Tool
-Database operations (PostgreSQL):
-```yaml
-tool_type: database
-operation: "query"  # query, execute
-sql: "SELECT * FROM users WHERE active = true"
-```
+For the full story — what does and does not change what a running
+agent can do — read the
+[Tools documentation](/docs/settings/tools/#how-tools-actually-reach-the-agent).
 
 ## Workflow Step Integration
 
 Integrations are used within workflows as steps. Each step can use one of the following types:
 
 ### Agent Step
-Execute an AI agent with optional skills:
+Execute an AI agent (the workflow-step record has no `skills` field —
+skills are assigned to the **agent** itself, see
+[Skills](/docs/settings/skills)):
 ```yaml
 step_type: agent
 agent_id: "agent-uuid"
-skills:
-  - "skill-id-1"
-  - "skill-id-2"
+config: {}
 ```
 
 ### WASM Module Step
@@ -426,19 +399,39 @@ step_type: wasm_module
 wasm_module_id: "wasm-module-uuid"
 ```
 
-### Tool Step
-Execute a built-in tool:
+### Forge Conversation Step
+Drive a persistent forge conversation (`forge_url` and `api_key` are
+required; `content` is a Go text/template over the job input):
 ```yaml
-step_type: tool
-tool_type: "bash"  # bash, filesystem, http, database, memory
+step_type: forge_conversation
 config:
-  command: "ls -la"
-  timeout: 30
+  forge_url: "https://forge.example"
+  api_key: "sk_forge_..."
+  agent_id: "agent-uuid"
+  mode: "message"   # message | steer | follow_up | fork
+  content: "Summarize the diff"
 ```
+
+### Voice Call Step
+Invoke the voice pipeline (config must be non-empty):
+```yaml
+step_type: voice_call
+config:
+  forge_url: "https://forge.example"
+  api_key: "sk_forge_..."
+  agent_id: "agent-uuid"
+```
+
+> There is **no** `tool` step type. The four step types above
+> (`agent`, `wasm_module`, `forge_conversation`, `voice_call`) are the
+> only ones the engine executes — see
+> [Validation](/docs/advanced/validation).
 
 ## Creating Custom Tools
 
-Mule's tool system is extensible. To create a custom tool:
+"Custom tools" in Mule means Go code registered against the in-process
+registry — there is no API that registers or executes a registry tool,
+and tool rows under `/api/v1/tools` are metadata only. To add one:
 
 1. Implement the `Tool` interface in a Go file:
    ```go
@@ -448,9 +441,15 @@ Mule's tool system is extensible. To create a custom tool:
    }
    ```
 
-2. Register the tool in the tool registry (`internal/tools/registry.go`)
+2. Register it from Go code against the registry
+   (`internal/tools/registry.go`; see `examples/bash_tool_demo.go` for
+   a runnable example).
 
-3. Add the tool to the API handlers if needed
+If what you actually want is to change what a **running agent** can do,
+registry tools are the wrong lever: use **skills** (the one per-agent
+setting that reaches `pi`), **policy rules** for tool-call verdicts
+([Policy Engine](/docs/advanced/policy-engine)), or a **WASM module
+step** for custom imperative logic.
 
 ## External API Integration
 
@@ -474,12 +473,17 @@ curl -X POST http://localhost:8140/api/v1/jobs \
 
 ### API Authentication
 
-All API requests require authentication:
+All `/api/v1/*` and `/v1/*` requests require an API key in the
+`Authorization` header (there is no `X-API-Key` header):
+
 ```bash
-# Using API key in header
-curl -H "X-API-Key: your-api-key" \
+# Using the API key as a Bearer token
+curl -H "Authorization: Bearer sk_mule_<hex>" \
   http://localhost:8140/api/v1/agents
 ```
+
+Restricted (agent) keys may read but not write most resources; see
+[Authentication & Tenancy](/docs/settings/authentication).
 
 ## Complete API Integration Examples
 

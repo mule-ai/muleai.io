@@ -186,10 +186,17 @@ curl http://localhost:8140/api/v1/agents/{agent_id}/tools
 ### Assign Tools to an Agent
 
 ```bash
+# Each request associates ONE tool (body: {tool_id})
 curl -X POST http://localhost:8140/api/v1/agents/{agent_id}/tools \
   -H "Content-Type: application/json" \
   -d '{
-    "tool_ids": ["tool-uuid-1", "tool-uuid-2"]
+    "tool_id": "tool-uuid-1"
+  }'
+
+curl -X POST http://localhost:8140/api/v1/agents/{agent_id}/tools \
+  -H "Content-Type: application/json" \
+  -d '{
+    "tool_id": "tool-uuid-2"
   }'
 ```
 

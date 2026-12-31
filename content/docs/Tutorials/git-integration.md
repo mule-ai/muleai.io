@@ -129,16 +129,15 @@ curl -X POST http://localhost:8140/api/v1/workflows/${WORKFLOW_ID}/steps \
     }
   }'
 
-# Step 4: Run tests
+# Step 4: Run tests (agent step - pi executes them with its own bash tool)
 curl -X POST http://localhost:8140/api/v1/workflows/${WORKFLOW_ID}/steps \
   -H "Content-Type: application/json" \
   -d '{
     "step_order": 4,
-    "type": "tool",
-    "tool_type": "bash",
+    "type": "agent",
+    "agent_id": "test-agent-uuid",
     "config": {
-      "command": "go test ./...",
-      "timeout": 120
+      "task": "Run `go test ./...` in the working directory and report pass/fail with failure output"
     }
   }'
 
@@ -388,13 +387,17 @@ Always run tests before pushing changes:
 ```json
 {
   "steps": [
-    {"type": "agent", "task": "Implement fix"},
-    {"type": "tool", "tool_type": "bash", "command": "go test ./..."},
-    {"type": "tool", "tool_type": "bash", "command": "go build ./..."},
-    {"type": "wasm_module", "module": "git-branch-push"}
+    {"type": "agent", "agent_id": "impl-agent", "config": {"task": "Implement fix"}},
+    {"type": "agent", "agent_id": "test-agent", "config": {"task": "Run `go test ./...` and `go build ./...`; report failures"}},
+    {"type": "wasm_module", "wasm_module_id": "git-branch-push-uuid", "config": {}}
   ]
 }
 ```
+
+> Workflow steps only support the types `agent`, `wasm_module`,
+> `forge_conversation`, and `voice_call` — there is no `tool` step
+> type; shell commands run inside an agent step (pi's own bash tool).
+> See [Integrations](/docs/advanced/integrations#workflow-step-integration).
 
 ### 4. Clean Up Worktrees
 

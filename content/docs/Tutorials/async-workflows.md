@@ -339,33 +339,35 @@ curl -X POST http://localhost:8140/v1/chat/completions \
   }'
 ```
 
-### 2. Implement Webhook Notifications
+### 2. Track Completion by Polling or WebSocket
 
-For critical workflows, configure callbacks:
+Workflows do not push webhook callbacks — poll the job record or
+subscribe to the streaming endpoint instead:
 
-```javascript
-// In your workflow configuration
-{
-  "notification_config": {
-    "type": "webhook",
-    "url": "https://your-server.com/webhooks/mule",
-    "events": ["completed", "failed"]
-  }
-}
+```bash
+# Poll job status until it leaves queued/running
+curl -H "Authorization: Bearer sk_mule_<hex>" \
+  http://localhost:8140/api/v1/jobs/${JOB_ID}
 ```
+
+Or subscribe to the job over the WebSocket stream (`/ws`,
+`{"op":"subscribe","job_id":"..."}`) to receive deltas and the final
+status without polling. See [API Reference](/docs/advanced/api-reference).
 
 ### 3. Log Progress Steps
 
-Add logging steps to track progress:
+Add a small WASM module step to emit progress markers (there is no
+`tool` step type — shell-style work runs in an agent step or a
+`wasm_module` step):
 
 ```bash
 curl -X POST http://localhost:8140/api/v1/workflows/workflow-uuid/steps \
   -H "Content-Type: application/json" \
   -d '{
-    "type": "tool",
-    "tool_type": "bash",
+    "type": "wasm_module",
+    "wasm_module_id": "progress-logger-module-uuid",
     "config": {
-      "command": "echo 'Starting build...' && echo 'Build complete!'"
+      "message": "Starting build..."
     }
   }'
 ```
@@ -412,27 +414,25 @@ curl -X POST http://localhost:8140/api/v1/workflows/code-review-pipeline/steps \
     "config": {}
   }'
 
-# Step 2: Run linting
+# Step 2: Run linting (agent step - pi runs the commands with its own bash tool)
 curl -X POST http://localhost:8140/api/v1/workflows/code-review-pipeline/steps \
   -H "Content-Type: application/json" \
   -d '{
-    "type": "tool",
-    "tool_type": "bash",
+    "type": "agent",
+    "agent_id": "lint-agent-uuid",
     "config": {
-      "command": "npm run lint",
-      "timeout": 120
+      "task": "Run `npm run lint` and report any violations"
     }
   }'
 
-# Step 3: Run tests
+# Step 3: Run tests (agent step)
 curl -X POST http://localhost:8140/api/v1/workflows/code-review-pipeline/steps \
   -H "Content-Type: application/json" \
   -d '{
-    "type": "tool",
-    "tool_type": "bash",
+    "type": "agent",
+    "agent_id": "test-agent-uuid",
     "config": {
-      "command": "npm test",
-      "timeout": 300
+      "task": "Run `npm test` and summarize failures"
     }
   }'
 

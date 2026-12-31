@@ -281,10 +281,16 @@ A workflow that uses filesystem operations to update code:
 
 ### File Operation API Usage
 
-Create tools for filesystem operations:
+Tool records under `/api/v1/tools` are **metadata only** (they do not
+team the agent with capabilities — `pi` provides the agent's real
+tools; see
+[How Tools Actually Reach the Agent](/docs/settings/tools#how-tools-actually-reach-the-agent)).
+The API accepts `metadata.tool_type` values `http`, `database`,
+`memory`, and `filesystem` only — `bash` is **not** a valid `tool_type`
+for these records:
 
 ```bash
-# Create filesystem tool
+# Create a filesystem tool record (metadata)
 curl -X POST http://localhost:8140/api/v1/tools \
   -H "Content-Type: application/json" \
   -d '{
@@ -296,26 +302,10 @@ curl -X POST http://localhost:8140/api/v1/tools \
     }
   }'
 
-# Create bash tool
-curl -X POST http://localhost:8140/api/v1/tools \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "bash",
-    "description": "Execute bash commands",
-    "metadata": {
-      "tool_type": "bash",
-      "timeout_seconds": 30
-    }
-  }'
-
-# Assign tools to agent
+# Assign tool records to the agent (one tool_id per request)
 curl -X POST http://localhost:8140/api/v1/agents/{agent-uuid}/tools \
   -H "Content-Type: application/json" \
   -d '{"tool_id": "filesystem-tool-uuid"}'
-
-curl -X POST http://localhost:8140/api/v1/agents/{agent-uuid}/tools \
-  -H "Content-Type: application/json" \
-  -d '{"tool_id": "bash-tool-uuid"}'
 ```
 
 ### Common File Operations via Agent
