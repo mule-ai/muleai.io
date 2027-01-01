@@ -1,7 +1,7 @@
 ---
 weight: 13
 title: "HTTP API Reference"
-description: "Complete reference for Mule's REST surface: the OpenAI-compatible /v1 endpoints, all /api/v1 management resources, and the unauthenticated /health, /ws, and /voice routes"
+description: "Complete reference for Mule's REST surface: the OpenAI-compatible /v1 endpoints, all /api/v1 management resources, and the /health, /ws, and /voice routes"
 tags: ["api", "endpoints", "reference", "rest"]
 icon: "article"
 date: "2026-11-04"
